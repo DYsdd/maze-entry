@@ -15,6 +15,8 @@ _TRANS_DOT = bytes(_TDOT)
 def solve_batch(data: bytes) -> bytes:
     if not data:
         return b""
+    if data.startswith(b"\xef\xbb\xbf"):
+        data = data[3:]
     if b"\r" in data:
         data = data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
 
@@ -266,21 +268,16 @@ def solve_batch(data: bytes) -> bytes:
                 u = q1[0]
                 d = 0
                 while True:
-                    if d:
-                        v = u + d
-                        if g[v] == 46:
-                            if d == 1 or d == -1:
-                                if g[u + w] <= 35 and g[u - w] <= 35:
-                                    step += 1
-                                    g[v] = m1
-                                    u = v
-                                    continue
-                            else:
-                                if g[u + 1] <= 35 and g[u - 1] <= 35:
-                                    step += 1
-                                    g[v] = m1
-                                    u = v
-                                    continue
+                    if d == 1 or d == -1:
+                        while g[u + d] == 46 and g[u + w] <= 35 and g[u - w] <= 35:
+                            u += d
+                            g[u] = m1
+                            step += 1
+                    elif d:
+                        while g[u + d] == 46 and g[u + 1] <= 35 and g[u - 1] <= 35:
+                            u += d
+                            g[u] = m1
+                            step += 1
 
                     step += 1
                     n_next = 0
@@ -449,11 +446,14 @@ def solve_batch(data: bytes) -> bytes:
 
 
 def main() -> None:
-    inp_dir = os.environ.get("MAKEFUN_INPUT_DIR", "/input")
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    inp_dir = os.environ.get("MAKEFUN_INPUT_DIR") or "/input"
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
 
     if os.path.isdir(inp_dir):
-        names = [n for n in os.listdir(inp_dir) if n.endswith(".in")]
+        names = sorted(
+            n for n in os.listdir(inp_dir)
+            if n.endswith(".in") and os.path.isfile(os.path.join(inp_dir, n))
+        )
         if names:
             os.makedirs(out_dir, exist_ok=True)
             for name in names:
